@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>내 스마트폰 중독 유형은? | 미디어 성향 테스트</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;700;800&display=swap');
+        
+        body { 
+            font-family: 'Pretendard', sans-serif; 
+            background: linear-gradient(180deg, #DCE2C8 0%, #A3B18A 100%);
+            min-height: 100vh;
+        }
+
+        .glass { 
+            background: rgba(255, 255, 255, 1); 
+            border: 1px solid #E5E7EB;
+        }
+
+        .rounded-custom { border-radius: 1.5rem; }
+        
+        .btn-action {
+            transition: all 0.2s;
+        }
+        .btn-action:active { transform: scale(0.98); }
+
+        .progress-bar { transition: width 0.4s ease-out; }
+
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background-color: #E5E7EB;
+            border-radius: 10px;
+        }
+
+        .text-matcha { color: #588157; }
+        .bg-matcha { background-color: #588157; }
+        .bg-matcha-light { background-color: #DAD7CD; }
+
+        #share-modal {
+            transition: opacity 0.3s ease;
+        }
+
+        @keyframes slide-up {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slide-up 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 아코디언 애니메이션 */
+        .type-detail {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, padding 0.3s ease;
+        }
+        .type-card.active .type-detail {
+            max-height: 200px;
+            padding-top: 12px;
+        }
+        .type-card.active .chevron {
+            transform: rotate(180deg);
+        }
+        .chevron {
+            transition: transform 0.3s ease;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div id="app" class="max-w-md w-full glass rounded-custom shadow-2xl overflow-hidden p-8 my-8 relative z-10">
+        
+        <!-- 메인 화면 -->
+        <div id="start-screen" class="text-center">
+            <div class="mb-6 text-6xl">📱</div>
+            <h1 class="text-2xl font-bold text-gray-800 mb-4 leading-tight">
+                스마트폰이 나를 쓰나,<br>
+                내가 스마트폰을 쓰나?
+            </h1>
+            <p class="text-gray-500 mb-8 font-medium">
+                나의 미디어 사용 습관을 분석하고<br>
+                맞춤형 유형을 확인해 보세요.
+            </p>
+            <button onclick="startTest()" class="w-full bg-matcha hover:bg-[#4a6d49] text-white font-bold py-4 rounded-xl btn-action shadow-sm mb-4 transition-colors">
+                테스트 시작하기
+            </button>
+            <button onclick="showAllTypes()" class="text-sm text-gray-500 font-medium hover:underline">
+                유형 가이드 미리보기
+            </button>
+        </div>
+
+        <!-- 질문 화면 -->
+        <div id="question-screen" class="hidden">
+            <div class="flex flex-col items-center mb-8">
+                <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden mb-2">
+                    <div id="progress-bar" class="progress-bar h-full bg-matcha" style="width: 6.66%"></div>
+                </div>
+                <span id="progress-text" class="text-xs font-bold text-gray-400">Question 01 / 15</span>
+            </div>
+            
+            <div class="min-h-[120px] flex items-center justify-center text-center px-2">
+                <h2 id="question-text" class="text-xl font-bold text-gray-800 leading-snug text-balance">질문 내용</h2>
+            </div>
+
+            <div id="options" class="space-y-3 mt-8"></div>
+        </div>
+
+        <!-- 결과 화면 -->
+        <div id="result-screen" class="hidden text-center">
+            <div id="capture-area">
+                <div class="inline-block px-3 py-1 bg-gray-100 text-gray-500 rounded-md text-xs font-bold mb-4">테스트 결과</div>
+                <h2 id="result-title" class="text-3xl font-bold text-gray-800 mb-6 text-center">유형 이름</h2>
+                
+                <div class="text-7xl mb-8" id="result-emoji">🧟</div>
+                
+                <div class="bg-gray-50 rounded-2xl p-6 mb-6 text-left border border-gray-100 shadow-sm">
+                    <p id="result-desc" class="text-gray-600 leading-relaxed mb-5 text-sm font-medium"></p>
+                    <div class="bg-white rounded-xl p-4 border border-gray-200">
+                        <h4 class="font-bold text-matcha mb-2 flex items-center">
+                            <span class="mr-2">💡</span> 가이드
+                        </h4>
+                        <p id="result-solution" class="text-sm text-gray-500 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <button onclick="openShareModal()" class="w-full bg-matcha hover:bg-[#4a6d49] text-white font-bold py-4 rounded-xl btn-action shadow-sm transition-colors">
+                    결과 공유하기
+                </button>
+                <button onclick="showAllTypes()" class="w-full bg-matcha-light text-gray-700 font-bold py-4 rounded-xl hover:bg-[#c9c6bc] btn-action transition-colors">
+                    전체 유형 확인하기
+                </button>
+                <button onclick="location.reload()" class="text-sm text-gray-400 hover:underline pt-2 inline-block">
+                    다시 하기
+                </button>
+            </div>
+        </div>
+
+        <!-- 전체 유형 보기 화면 -->
+        <div id="all-types-screen" class="hidden">
+            <h2 class="text-xl font-bold text-gray-800 mb-6 text-center">전체 유형 가이드</h2>
+            <p class="text-xs text-center text-gray-400 mb-4 italic">유형을 클릭하면 상세 가이드를 볼 수 있어요</p>
+            <div id="type-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-2 custom-scroll"></div>
+            <button onclick="backToMain()" class="w-full bg-gray-800 text-white font-bold py-4 rounded-xl mt-6 btn-action">
+                돌아가기
+            </button>
+        </div>
+    </div>
+
+    <!-- 공유 모달 창 -->
+    <div id="share-modal" class="fixed inset-0 bg-black/50 z-50 flex items-end justify-center hidden p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-8 animate-slide-up">
+            <div class="w-12 h-1 bg-gray-200 rounded-full mx-auto mb-6"></div>
+            <h3 class="text-lg font-bold text-gray-800 mb-6 text-center">결과 공유하기</h3>
+            
+            <div class="grid grid-cols-3 gap-4 mb-8">
+                <button onclick="shareToSNS()" class="flex flex-col items-center gap-2">
+                    <div class="w-14 h-14 bg-indigo-500 rounded-2xl flex items-center justify-center text-2xl text-white">
+                        <i class="fa-solid fa-share-nodes"></i>
+                    </div>
+                    <span class="text-xs font-bold text-gray-600">SNS 공유</span>
+                </button>
+                <button onclick="saveAsImage()" class="flex flex-col items-center gap-2">
+                    <div class="w-14 h-14 bg-emerald-500 rounded-2xl flex items-center justify-center text-2xl text-white">
+                        <i class="fa-solid fa-camera"></i>
+                    </div>
+                    <span class="text-xs font-bold text-gray-600">사진 저장</span>
+                </button>
+                <button onclick="copyLink()" class="flex flex-col items-center gap-2">
+                    <div class="w-14 h-14 bg-gray-100 rounded-2xl flex items-center justify-center text-2xl text-gray-600">
+                        <i class="fa-solid fa-link"></i>
+                    </div>
+                    <span class="text-xs font-bold text-gray-600">링크 복사</span>
+                </button>
+            </div>
+            
+            <button onclick="closeShareModal()" class="w-full py-4 bg-gray-50 text-gray-500 font-bold rounded-xl">
+                닫기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "스마트폰 앱 알림을 대부분 켜두고 즉시 확인하나요?", types: ["알림몬", "갓생러"] },
+            { q: "릴스나 쇼츠를 보다가 시간 가는 줄 모를 때가 많나요?", types: ["좀비", "미라"] },
+            { q: "오늘 무엇을 했는지보다 어떤 사진을 올릴지가 더 중요한가요?", types: ["갓생러", "갓생러"] },
+            { q: "하루 미디어 사용 시간을 스스로 조절할 수 있나요?", types: ["마스터", "마스터"] },
+            { q: "아무 생각 없이 화면만 계속 넘기고 있을 때가 있나요?", types: ["미라", "좀비"] },
+            { q: "SNS의 '좋아요'나 댓글 반응에 기분이 좌우되나요?", types: ["갓생러", "알림몬"] },
+            { q: "정보 검색이나 자기계발을 위해 스마트폰을 주로 쓰나요?", types: ["마스터", "마스터"] },
+            { q: "폰이 옆에 없으면 심하게 불안하거나 할 일을 못 하나요?", types: ["알림몬", "좀비"] },
+            { q: "예쁜 장소에 가면 '인증샷'부터 찍고 실시간 공유하나요?", types: ["갓생러", "갓생러"] },
+            { q: "사용 시간이 길어도 내가 필요한 정보만 골라보나요?", types: ["마스터", "마스터"] },
+            { q: "자려고 누웠는데 폰을 보다 1시간 이상 늦게 자나요?", types: ["미라", "좀비"] },
+            { q: "내 일상이 남들에게 어떻게 보일지 늘 신경 쓰이나요?", types: ["갓생러", "알림몬"] },
+            { q: "일정한 시간에 폰을 멀리하는 '디지털 디톡스'를 하나요?", types: ["마스터", "마스터"] },
+            { q: "영상을 볼 때 내용보다는 그냥 멍하니 소리에 집중하나요?", types: ["미라", "미라"] },
+            { q: "하루 동안 사용한 앱들의 목적을 명확히 설명할 수 있나요?", types: ["마스터", "마스터"] }
+        ];
+
+        const results = {
+            "좀비": { 
+                title: "도파민 중독 좀비", 
+                emoji: "🧟", 
+                desc: "강한 자극만을 찾아 헤매고 있습니다. 무의식적인 시청으로 인해 뇌가 피로한 상태입니다.", 
+                solution: "짧은 영상 시청 시간을 정해두고, 사용 시간을 점진적으로 줄여보세요." 
+            },
+            "알림몬": { 
+                title: "확인 강박 알림몬", 
+                emoji: "🚨", 
+                desc: "세상과 연결이 끊길까 봐 늘 노심초사합니다. 잦은 확인 때문에 정작 중요한 일에 집중하지 못하고 있습니다.", 
+                solution: "중요하지 않은 앱의 알림은 모두 끄고, 정해진 시간에만 메시지를 확인해 보세요." 
+            },
+            "미라": { 
+                title: "알고리즘 미라", 
+                emoji: "🏺", 
+                desc: "의욕 없이 알고리즘이 이끄는 대로 영혼 없이 화면을 넘기고 있습니다. 에너지가 방전된 상태입니다.", 
+                solution: "지금 필요한 것은 폰이 아니라 깊은 잠과 휴식입니다. 기기를 끄고 눈을 감아보세요." 
+            },
+            "갓생러": { 
+                title: "사이버 전시 갓생러", 
+                emoji: "📸", 
+                desc: "일상의 행복보다 남들에게 보여지는 내 모습에 더 많은 에너지를 씁니다. 과시를 위한 공유가 일상의 우선순위가 되었습니다.", 
+                solution: "화면 밖의 진짜 내 기분에 집중해 보세요. 때로는 아무에게도 알리지 않는 나만의 소중한 시간을 가져보세요." 
+            },
+            "마스터": { 
+                title: "디지털 미디어 마스터", 
+                emoji: "👑", 
+                desc: "스마트폰을 도구로 완벽하게 활용하고 있습니다. 필요한 정보만 습득하고 주체적으로 사용 시간을 조절하는 건강한 상태입니다.", 
+                solution: "지금처럼 좋은 습관을 유지하세요! 주변 친구들에게 당신만의 미디어 조절 팁을 공유해 주는 건 어떨까요?" 
+            }
+        };
+
+        let currentIdx = 0;
+        let scores = { "좀비": 0, "알림몬": 0, "미라": 0, "갓생러": 0, "마스터": 0 };
+
+        function startTest() {
+            currentIdx = 0;
+            scores = { "좀비": 0, "알림몬": 0, "미라": 0, "갓생러": 0, "마스터": 0 };
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('all-types-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('question-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (currentIdx >= questions.length) {
+                showResult();
+                return;
+            }
+            const q = questions[currentIdx];
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('progress-text').innerText = `Question ${String(currentIdx + 1).padStart(2, '0')} / 15`;
+            document.getElementById('progress-bar').style.width = `${((currentIdx + 1) / questions.length) * 100}%`;
+
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            
+            ["그렇다", "아니다"].forEach((text, i) => {
+                const btn = document.createElement('button');
+                btn.innerText = text;
+                btn.className = "w-full bg-gray-50 border border-gray-200 py-4 rounded-xl font-bold text-gray-700 transition btn-action hover:border-matcha hover:text-matcha";
+                btn.onclick = () => {
+                    if (i === 0) q.types.forEach(t => scores[t]++);
+                    currentIdx++;
+                    showQuestion();
+                };
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function showResult() {
+            document.getElementById('question-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            let maxScore = -1;
+            let finalType = "";
+            for (let t in scores) {
+                if (scores[t] > maxScore) {
+                    maxScore = scores[t];
+                    finalType = t;
+                }
+            }
+
+            const res = results[finalType];
+            document.getElementById('result-title').innerText = res.title;
+            document.getElementById('result-emoji').innerText = res.emoji;
+            document.getElementById('result-desc').innerText = res.desc;
+            document.getElementById('result-solution').innerText = res.solution;
+        }
+
+        function openShareModal() {
+            document.getElementById('share-modal').classList.remove('hidden');
+        }
+
+        function closeShareModal() {
+            document.getElementById('share-modal').classList.add('hidden');
+        }
+
+        async function shareToSNS() {
+            const title = document.getElementById('result-title').innerText;
+            const shareData = {
+                title: '미디어 성향 테스트',
+                text: `나의 성향은 [${title}]! 여러분도 테스트해보세요.`,
+                url: window.location.href
+            };
+            try {
+                if (navigator.share) await navigator.share(shareData);
+                else copyLink();
+            } catch (err) {}
+            closeShareModal();
+        }
+
+        function copyLink() {
+            const dummy = document.createElement("input");
+            document.body.appendChild(dummy);
+            dummy.value = window.location.href;
+            dummy.select();
+            document.execCommand("copy");
+            document.body.removeChild(dummy);
+            alert("링크가 복사되었습니다!");
+            closeShareModal();
+        }
+
+        function saveAsImage() {
+            alert("결과 화면을 캡처해서 저장해 보세요! 📸");
+            closeShareModal();
+        }
+
+        function showAllTypes() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('all-types-screen').classList.remove('hidden');
+            
+            const listDiv = document.getElementById('type-list');
+            listDiv.innerHTML = '';
+            
+            Object.values(results).forEach(res => {
+                const card = document.createElement('div');
+                card.className = "type-card bg-gray-50 p-5 rounded-2xl border border-gray-100 cursor-pointer transition-all hover:border-matcha/50";
+                card.onclick = function() {
+                    this.classList.toggle('active');
+                };
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-4">
+                            <div class="text-3xl flex-shrink-0">${res.emoji}</div>
+                            <div>
+                                <h4 class="font-bold text-gray-800 text-sm">${res.title}</h4>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-gray-300 text-xs chevron"></i>
+                    </div>
+                    <div class="type-detail">
+                        <p class="text-[12px] text-gray-600 leading-relaxed mb-3">${res.desc}</p>
+                        <div class="bg-white/60 p-3 rounded-lg border border-gray-100">
+                            <p class="text-[11px] font-bold text-matcha mb-1">💡 가이드</p>
+                            <p class="text-[11px] text-gray-500">${res.solution}</p>
+                        </div>
+                    </div>
+                `;
+                listDiv.appendChild(card);
+            });
+        }
+
+        function backToMain() {
+            document.getElementById('all-types-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
